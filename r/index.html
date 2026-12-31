@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Beat my time: Matti's Mountain</title>
+<meta property="og:title" content="Beat my time">
+<meta property="og:description" content="Race my ghost down the day's course in Matti's Mountain.">
+<meta property="og:image" content="https://thijsbrits.github.io/mattis-mountain/r/race.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root { --bg: #F4F6F7; --ink: #17324D; --soft: #506579; --line: #DCE3E8; --link: #1B5E96; --on: #FFFFFF; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0F1D2B; --ink: #EDF2F5; --soft: #A9B9C7; --line: #2B4055; --link: #8CC4EE; --on: #0F1D2B; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+  img { display: block; width: 100%; height: auto; max-width: 640px; margin: 0 auto; }
+  main { max-width: 480px; margin: 0 auto; padding: 24px 20px 48px; text-align: center; }
+  h1 { font-size: 24px; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+  .time { font-family: "Avenir Next", -apple-system, sans-serif; font-weight: 900; font-style: italic; font-size: 76px; line-height: 1.15; margin: 4px 0 20px; font-variant-numeric: tabular-nums; }
+  .time:empty { margin: 0 0 8px; }
+  a.button { display: block; padding: 15px 20px; border-radius: 999px; font-weight: 700; text-decoration: none; background: var(--ink); color: var(--on); overflow-wrap: anywhere; }
+  a.second { background: none; color: var(--ink); border: 2px solid var(--line); margin-top: 12px; }
+  p { color: var(--soft); margin: 14px 0 0; font-size: 15px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<img src="race.jpg" width="1200" height="630" alt="A snowboarder in the air beside a pale blue ghost">
+<main>
+  <h1 id="who">Matti's Mountain</h1>
+  <div class="time" id="time"></div>
+  <a class="button" id="race" hidden>Race</a>
+  <a class="button second" id="get" href="https://apps.apple.com/app/id6841984079">Get the game</a>
+  <p id="hint" hidden>New to the game? Get it first, then open this link again.</p>
+</main>
+<script>
+// The run is in the part of the address after the #, which browsers never send to a server. Read as DuelLink.swift writes it.
+window.addEventListener("hashchange", function () { location.reload(); });
+(function () {
+  var m = /^#([A-Za-z0-9_-]{16,4000})x/.exec(location.hash);
+  if (!m) return;
+  var bytes;
+  try { bytes = Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); }); } catch (e) { return; }
+  var at = 0, over = false;
+  function get(n) { var v = 0; while (n--) { if (at >= bytes.length * 8) { over = true; return 0; } v = v * 2 + (bytes[at >> 3] >> (7 - at % 8) & 1); at++; } return v; }
+  function whole(k) { var z = 0; while (get(1) === 0) { if (over || ++z > 24) { over = true; return 0; } } return Math.pow(2, z + k) + get(z + k) - Math.pow(2, k); }
+  if (get(4) !== 1) return;
+  whole(1); whole(7);
+  var t = whole(11); get(2);
+  var name = new Uint8Array(get(6));
+  for (var i = 0; i < name.length; i++) name[i] = get(8);
+  if (over || t < 1000 || t > 30000) return;
+  name = Array.from(new TextDecoder().decode(name).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, "").trim()).slice(0, 16).join("");
+  var two = function (n) { return (n < 10 ? "0" : "") + n; }, min = Math.floor(t / 6000), sec = Math.floor(t / 100) % 60;
+  document.getElementById("time").textContent = (min ? min + ":" + two(sec) : sec) + "." + two(t % 100);
+  document.getElementById("who").textContent = name ? "Beat " + name : "Beat this time";
+  var race = document.getElementById("race");
+  race.textContent = name ? "Race " + name : "Race";
+  race.href = "mattis://race#" + m[1] + "x";
+  race.hidden = false;
+  document.getElementById("hint").hidden = false;
+})();
+</script>
+</body>
+</html>
